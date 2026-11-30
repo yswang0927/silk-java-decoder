@@ -1,6 +1,6 @@
-# SilkDecoder Spring Boot 适配模块
+# SilkDecoder Java 适配模块
 
-把 Android 库里的 `DecodeNative.java`、`SilkDecoder.java` 剥离成可在 Spring Boot（普通 JVM）中使用的独立模块。
+把 Android 库里的 `DecodeNative.java`、`SilkDecoder.java` 剥离成可在普通 java 项目中使用的独立模块。
 
 ## 与原项目的差异
 
@@ -12,13 +12,13 @@
 | 临时 PCM | 固定在 silk 同目录，并发会冲突 | `Files.createTempFile`，`finally` 清理 |
 | 库加载 | `System.loadLibrary` | 先 `loadLibrary`，失败再从 classpath 资源解压加载 |
 
-JNI 方法名保持 `Java_xyz_xxin_silkdecoder_DecodeNative_*`，因此**不要修改 `xyz.xxin.silkdecoder` 包名或 native 方法签名**。
+JNI 方法名保持 `Java_org_silkdecoder_DecodeNative_*`，因此**不要修改 `org.silkdecoder` 包名或 native 方法签名**。
 
 ## 目录结构
 
 ```text
-springboot-adapter/
-├── src/main/java/xyz/xxin/silkdecoder/
+silk-java-decoder/
+├── src/main/java/org/silkdecoder/
 │   ├── SilkDecoder.java          # 对外 API
 │   ├── DecodeNative.java         # JNI 声明
 │   └── NativeLibraryLoader.java  # 跨平台 native 库加载
@@ -32,14 +32,14 @@ springboot-adapter/
 
 ## 方式一：作为独立 Maven 模块引入
 
-1. 把 `springboot-adapter` 复制到你的 Spring Boot 工程下（例如 `silkdecoder/`）。
+1. 把 `silk-java-decoder` 复制到你的Java工程下（例如 `silkdecoder/`）。
 2. 在父工程 `pom.xml` 的 `<modules>` 中加入该模块。
 3. 业务模块添加依赖：
 
 ```xml
 <dependency>
-    <groupId>xyz.xxin</groupId>
-    <artifactId>silkdecoder-springboot</artifactId>
+    <groupId>org</groupId>
+    <artifactId>silkdecoder</artifactId>
     <version>1.0.0</version>
 </dependency>
 ```
@@ -50,8 +50,8 @@ springboot-adapter/
 
 把以下三个目录/文件拷到对应位置即可：
 
-- `src/main/java/xyz/xxin/silkdecoder/*.java`
-- `src/main/resources/native/<平台>/libdecoder.so`
+- `src/main/java/org/silkdecoder/*.java`
+- `src/main/resources/native/<平台>/libsilk_decoder.so`
 - （仅在需要重新编译 native 时）`src/main/cpp/` 和 `scripts/build-native.sh`
 
 ## 重新编译 native 库
@@ -64,16 +64,16 @@ springboot-adapter/
 
 产物会写入 `src/main/resources/native/<平台>/`。脚本优先使用本机 JDK 的 JNI 头文件；没有 JDK 时使用内置的 `jni-headers/`。
 
-Windows 需要自行用 MSVC 编译 `src/main/cpp`，产物命名为 `decoder.dll` 并放到 `native/windows-x86_64/`。
+Windows 需要自行用 MSVC 编译 `src/main/cpp`，产物命名为 `silk_decoder.dll` 并放到 `native/windows-x86_64/`。
 
 ## 在 Spring Boot 中使用
 
 ```java
-import org.silkdecoder.SilkDecoder;
+import java.nio.file.*;
+
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.nio.file.*;
+import org.silkdecoder.SilkDecoder;
 
 @RestController
 public class SilkController {
@@ -101,6 +101,24 @@ public class SilkController {
 ```bash
 java -Djava.library.path=/opt/silkdecoder -jar app.jar
 ```
+
+## 命令行使用
+
+```sh
+# 查看cli命令行语法：
+java -jar silkdecoder.jar
+# 输出：
+
+Usage: 
+    java -jar silkdecoder.jar <input.silk> <output.mp3|wav> [sampleRate(Default:24000)] [bitrate(Default:128)]
+Example: 
+    java -jar silkdecoder.jar /path/input.silk /path/output.mp3
+    java -jar silkdecoder.jar /path/input.silk /path/output.mp3 16000 128
+    java -jar silkdecoder.jar /path/input.silk /path/output.wav
+    java -jar silkdecoder.jar /path/input.silk /path/output.wav 16000
+```
+
+
 
 ## 注意事项
 
