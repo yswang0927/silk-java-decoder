@@ -10,7 +10,7 @@ package org.silkdecoder;
 public final class DecodeNative {
 
     static {
-        NativeLibraryLoader.load();
+        NativeLibraryLoader.load("silk_decoder");
     }
 
     private DecodeNative() {

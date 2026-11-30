@@ -8,11 +8,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 /**
- * 加载 libdecoder.so / libdecoder.dylib / decoder.dll。
+ * 加载 libsilk_decoder.so / libsilk_decoder.dylib / silk_decoder.dll。
  *
  * <p>加载顺序：</p>
  * <ol>
- *     <li>{@code System.loadLibrary("decoder")}（可通过 {@code -Djava.library.path} 指定目录）；</li>
+ *     <li>{@code System.loadLibrary(libraryName)}（可通过 {@code -Djava.library.path} 指定目录）；</li>
  *     <li>从 classpath 的 {@code /native/<平台>/} 目录解压到临时目录后加载。</li>
  * </ol>
  *
@@ -27,24 +27,24 @@ public final class NativeLibraryLoader {
     }
 
     /** 线程安全地加载 native 库，重复调用不会重复加载。 */
-    public static synchronized void load() {
+    public static synchronized void load(String libraryName) {
         if (loaded) {
             return;
         }
 
         try {
-            System.loadLibrary("decoder");
+            System.loadLibrary(libraryName);
             loaded = true;
             return;
         } catch (UnsatisfiedLinkError ignored) {
             // 继续尝试从 classpath 资源加载
         }
 
-        String resource = resolveResource();
+        String resource = resolveResource(libraryName);
         try (InputStream in = NativeLibraryLoader.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new UnsatisfiedLinkError(
-                        "找不到 native 库：请先尝试 System.loadLibrary(\"decoder\")，"
+                        "找不到 native 库：请先尝试 System.loadLibrary(\"" + libraryName + "\")，"
                                 + "或在 classpath 中放置 " + resource + "，或设置 -Djava.library.path");
             }
 
@@ -62,7 +62,7 @@ public final class NativeLibraryLoader {
         }
     }
 
-    private static String resolveResource() {
+    private static String resolveResource(String libraryName) {
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
 
@@ -73,20 +73,20 @@ public final class NativeLibraryLoader {
         }
 
         String platform;
-        String libName;
+        String fileName;
         if (os.contains("win")) {
             platform = "windows-" + arch;
-            libName = "decoder.dll";
+            fileName = libraryName + ".dll";
         } else if (os.contains("mac") || os.contains("darwin")) {
             platform = "darwin-" + arch;
-            libName = "libdecoder.dylib";
+            fileName = "lib" + libraryName + ".dylib";
         } else if (os.contains("linux")) {
             platform = "linux-" + arch;
-            libName = "libdecoder.so";
+            fileName = "lib" + libraryName + ".so";
         } else {
             throw new UnsatisfiedLinkError("不支持的操作系统: " + os + " / " + arch);
         }
 
-        return "/native/" + platform + "/" + libName;
+        return "/native/" + platform + "/" + fileName;
     }
 }

@@ -30,7 +30,7 @@ aux_source_directory(head HEAD)
 
 list(FILTER SILK_SRC EXCLUDE REGEX "\\.S$")
 
-add_library(decoder SHARED
+add_library(silk_decoder SHARED
         ${SILK_INTERFACE}
         ${SILK_SRC}
         ${LAME_INCLUDE}
@@ -39,9 +39,9 @@ add_library(decoder SHARED
         ${HEAD}
         decoder.cpp)
 
-set_target_properties(decoder PROPERTIES OUTPUT_NAME "decoder")
+set_target_properties(silk_decoder PROPERTIES OUTPUT_NAME "silk_decoder")
 
-target_include_directories(decoder PRIVATE
+target_include_directories(silk_decoder PRIVATE
         ${JNI_INCLUDE_DIRS}
         head
         util
@@ -50,16 +50,16 @@ target_include_directories(decoder PRIVATE
         include
         libmp3lame)
 
-target_compile_definitions(decoder PRIVATE STDC_HEADERS=1)
+target_compile_definitions(silk_decoder PRIVATE STDC_HEADERS=1)
 
 # LAME 3.100 在 Android/Bionic 下依赖隐式 stdint.h，glibc 下需要显式注入
-target_compile_options(decoder PRIVATE -include stdint.h)
+target_compile_options(silk_decoder PRIVATE -include stdint.h)
 
 if(UNIX AND NOT APPLE)
-    target_link_libraries(decoder PRIVATE m)
+    target_link_libraries(silk_decoder PRIVATE m)
 endif()
 
 # 3. 安装到模块 resources 下，方便 Spring Boot 直接从 classpath 加载
 set(NATIVE_RESOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../resources/native/${CMAKE_SYSTEM_PROCESSOR}"
     CACHE PATH "目标 native 库输出目录")
-install(TARGETS decoder LIBRARY DESTINATION "${NATIVE_RESOURCE_DIR}")
+install(TARGETS silk_decoder LIBRARY DESTINATION "${NATIVE_RESOURCE_DIR}")

@@ -9,10 +9,10 @@ OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 if [[ "$OS" == darwin* ]]; then
     PLATFORM="darwin-$ARCH"
-    LIB_NAME="libdecoder.dylib"
+    LIB_NAME="libsilk_decoder.dylib"
 elif [[ "$OS" == linux* ]]; then
     PLATFORM="linux-$ARCH"
-    LIB_NAME="libdecoder.so"
+    LIB_NAME="libsilk_decoder.so"
 else
     echo "当前脚本仅支持 Linux / macOS，Windows 请用 MSVC 手动构建。" >&2
     exit 1
